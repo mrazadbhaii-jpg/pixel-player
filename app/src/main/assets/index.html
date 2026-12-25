@@ -137,7 +137,7 @@ input[type=text]:focus,input[type=search]:focus{box-shadow:0 0 0 4px rgba(255,25
 </head>
 <body>
 <div class="wrap">
-  <header><img class="brand-logo" src="logo.png" alt="Pixel Player"><span class="dotlogo">PIXEL<b>.</b></span><span class="ver">v6</span><span class="tag">Music Together</span></header>
+  <header><img class="brand-logo" src="logo.png" alt="Pixel Player"><span class="dotlogo">PIXEL<b>.</b></span><span class="ver">v7</span><span class="tag">Music Together</span></header>
 
   <section class="view on" id="view-splash">
     <div class="hero"><canvas id="heroWave" width="760" height="560"></canvas>
@@ -458,7 +458,7 @@ async function searchYt(q){
   $("searchBtn").disabled=true;$("searchBtn").textContent="…";
   try{let d=null,lastErr=null;
     for(let attempt=0;attempt<2&&!d;attempt++){
-      try{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),25000);
+      try{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),20000);
         const r=await fetch(ONLINE_API+"/yt-search?q="+encodeURIComponent(q),{signal:ctl.signal});clearTimeout(t);
         const j=await r.json().catch(()=>({}));
         if(!r.ok)throw new Error(j.error||("HTTP "+r.status));
@@ -646,6 +646,8 @@ setInterval(syncClock,30000);
   const code=new URLSearchParams(location.search).get("room");
   if(code&&!offline&&API===ONLINE_API){$("inviteCode").value=code.toUpperCase();if(myName)joinRoom(code);else toast("Enter name, then Join");}
 })();
+// autoUpdateCheck: bundled offline copy -> live website when online, so app always gets latest UI
+if(location.protocol==="file:"){fetch("https://pixelplayer.pages.dev/",{cache:"no-store"}).then(r=>{if(r.ok)location.replace("https://pixelplayer.pages.dev/?app=live&t="+Date.now());}).catch(()=>{});}
 </script>
 </body>
 </html>
