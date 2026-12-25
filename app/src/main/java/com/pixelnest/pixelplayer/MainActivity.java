@@ -16,6 +16,8 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -43,19 +45,23 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(true);
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
-        web.setWebViewClient(new WebViewClient());
+        web.setWebViewClient(new WebViewClient() {
+            @Override public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
+                if (req.isForMainFrame()) v.loadUrl("file:///android_asset/index.html");
+            }
+        });
         web.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams params) {
                 fileCallback = cb;
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.setType("audio/*");
                 i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-                startActivityForResult(Intent.createChooser(i, "গান বাছুন"), REQ_FILE);
+                startActivityForResult(Intent.createChooser(i, "Pick songs"), REQ_FILE);
                 return true;
             }
         });
         web.addJavascriptInterface(new Bridge(), "PixelBridge");
-        String url = "https://pixelplayer.pages.dev/?v=3";
+        String url = "https://pixelplayer.pages.dev/?v=4";
         Intent intent = getIntent();
         if (intent != null && intent.getData() != null) url = intent.getData().toString();
         web.loadUrl(url);
@@ -91,7 +97,24 @@ public class MainActivity extends Activity {
         runOnUiThread(() -> web.evaluateJavascript("window.onNativeSongs && window.onNativeSongs(" + json + ")", null));
     }
 
+    private LocalServer localServer;
     public class Bridge {
+        /** Offline Nearby: start hosting on this phone (hotspot LAN). */
+        @JavascriptInterface public void startHost() {
+            new Thread(() -> {
+                try {
+                    if (localServer == null) localServer = new LocalServer(MainActivity.this);
+                    String ip = localServer.start();
+                    runOnUiThread(() -> web.evaluateJavascript(
+                            "window.onHostReady && window.onHostReady(" + JSONObject.quote(ip) + ")", null));
+                } catch (Exception e) {
+                    String msg = JSONObject.quote(String.valueOf(e.getMessage()));
+                    runOnUiThread(() -> web.evaluateJavascript(
+                            "window.onHostFailed && window.onHostFailed(" + msg + ")", null));
+                }
+            }).start();
+        }
+
         /** Website asks for the phone's songs: request file/audio permission, then list them. */
         @JavascriptInterface public void requestSongs() {
             runOnUiThread(() -> {

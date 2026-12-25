@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pixel Player — Music Together</title>
+<meta name="description" content="Pixel Player. One song, every phone, in sync. Online rooms and offline nearby host mode.">
+<meta name="keywords" content="Pixel Player, sync music, একসাথে গান, multiple phones same song, music room, invite code, YouTube sync, party speaker">
+<meta name="author" content="PixelNest">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://pixelplayer.pages.dev/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pixel Player">
+<meta property="og:title" content="Pixel Player — সব ফোনে একসাথে একই গান">
+<meta property="og:description" content="Invite code দিয়ে room বানান, বন্ধুদের ফোন join করান, একসাথে sync গান চালান।">
+<meta property="og:url" content="https://pixelplayer.pages.dev/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Pixel Player — Sync Music Room">
+<meta name="twitter:description" content="৩–৫টা ফোনে একই গান একসাথে, invite code room, YouTube search + নিজের গান।">
+<meta name="theme-color" content="#0b0d10">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.json">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"Pixel Player","url":"https://pixelplayer.pages.dev/","applicationCategory":"MultimediaApplication","operatingSystem":"Android, Web","offers":{"@type":"Offer","price":"0","priceCurrency":"BDT"},"description":"Invite-code music rooms that play the same song in sync on multiple phones, with YouTube search and local songs."}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--bg:#000;--ink:#f5f5f5;--mut:#8a8a8a;--line:rgba(255,255,255,.14);--red:#d71921;--glass:rgba(255,255,255,.06)}
+body{font-family:Inter,system-ui,sans-serif;background:#000;color:var(--ink);min-height:100dvh;background-image:radial-gradient(rgba(255,255,255,.13) 1px,transparent 1.4px);background-size:22px 22px}
+.wrap{max-width:520px;margin:0 auto;padding:0 18px 56px}
+header{display:flex;align-items:center;gap:10px;padding:22px 0 14px}
+.dotlogo{font-family:"DotGothic16",monospace;font-size:22px;letter-spacing:2px}
+.dotlogo b{color:var(--red);font-weight:400}
+.ver{font-size:11px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:3px 9px;color:var(--mut)}
+header .tag{margin-left:auto;color:var(--mut);font-size:11px;letter-spacing:2px;text-transform:uppercase}
+.view{display:none}.view.on{display:block}
+.hero{position:relative;border:1px solid var(--line);border-radius:32px;overflow:hidden;background:rgba(10,10,10,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+#heroWave{width:100%;height:300px;display:block}
+.hero-txt{position:absolute;left:22px;bottom:18px}
+.hero-txt .big{font-family:"DotGothic16",monospace;font-size:34px;line-height:1.15;letter-spacing:1px}
+.hero-txt .big b{color:var(--red);font-weight:400}
+.hero-txt .sub{color:var(--mut);font-size:11px;letter-spacing:3px;text-transform:uppercase;margin-top:6px}
+.modes{display:flex;gap:8px;margin-top:16px;padding:6px;border:1px solid var(--line);border-radius:999px;background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.modes button{flex:1;border:0;background:transparent;color:var(--mut);font-family:inherit;font-weight:600;font-size:14px;padding:12px;border-radius:999px;cursor:pointer}
+.modes button.on{background:#f5f5f5;color:#000}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:28px;padding:20px;margin-top:16px;backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4)}
+.card h2{font-size:15px;font-weight:600;letter-spacing:.4px}
+label{display:block;font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--mut);margin:16px 0 7px}
+label:first-of-type{margin-top:2px}
+input[type=text]{width:100%;background:rgba(0,0,0,.55);border:1px solid var(--line);border-radius:16px;color:var(--ink);padding:14px;font-size:16px;font-family:inherit;outline:none}
+input::placeholder{color:#555}
+input:focus{border-color:rgba(255,255,255,.45)}
+input.code{text-transform:uppercase;letter-spacing:3px;font-weight:700}
+.row{display:flex;gap:10px}.row input{flex:1;min-width:0}
+.btn{border:1px solid rgba(255,255,255,.25);cursor:pointer;font-family:inherit;font-weight:600;border-radius:999px;padding:13px 20px;font-size:15px;background:rgba(255,255,255,.08);color:#fff;flex:none;backdrop-filter:blur(12px)}
+.btn:active{opacity:.8}.btn.wide{width:100%;padding:16px}
+.btn.create{background:#f5f5f5;border-color:#f5f5f5;color:#000}
+.btn.red{background:var(--red);border-color:var(--red)}
+.or{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:11px;letter-spacing:2px;margin:20px 0 2px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.msg{min-height:20px;color:#ff6b61;font-size:13px;margin-top:10px}
+.hidden{display:none!important}
+.room-top{display:flex;align-items:flex-start;gap:12px}
+.lbl{font-size:11px;font-weight:600;letter-spacing:3px;color:var(--mut)}
+.room-code{font-family:"DotGothic16",monospace;font-size:40px;letter-spacing:4px;line-height:1.2}
+.joined{color:var(--mut);font-size:13px;margin-top:2px}.joined b{color:#fff}
+.share-row{display:flex;gap:10px;margin-top:16px}.share-row .btn{flex:1;padding:12px 8px;font-size:14px}
+.leave{margin-left:auto;border:0;background:none;color:var(--mut);font-family:inherit;font-size:13px;cursor:pointer;padding:6px 0}
+.member{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line);font-size:14px}
+.member .dot{width:8px;height:8px;border-radius:50%;background:#fff;flex:none}
+.member .dot.off{background:#444}
+.member .who{font-weight:600}.member .role{color:var(--mut);font-size:12px}
+.member .badge{margin-left:auto;font-size:11px;font-weight:700;border-radius:999px;padding:3px 10px;border:1px solid var(--line);color:#fff}
+.member .badge.no{color:var(--mut)}
+.state-badge{font-size:11px;font-weight:700;letter-spacing:1px;border-radius:999px;padding:4px 11px;border:1px solid var(--line);color:var(--mut)}
+.state-badge.playing{color:#fff;border-color:#fff}
+.now-head{display:flex;align-items:center;gap:10px}.now-head h2{margin-right:auto}
+.art{margin-top:16px;border-radius:22px;overflow:hidden;background:#050505;border:1px solid var(--line);aspect-ratio:16/11}
+.art img,.art iframe{width:100%;height:100%;object-fit:cover;border:0;display:block}
+#wave{width:100%;height:100%;display:block}
+.song-title{font-size:19px;font-weight:600;line-height:1.4;margin-top:18px}
+.song-title b{color:var(--red);font-weight:600}
+.song-by{color:var(--mut);font-size:13px;margin-top:3px}
+.progress{height:3px;background:#2a2a2a;border-radius:99px;margin-top:18px;overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:#fff}
+.time-row{display:flex;gap:6px;color:var(--mut);font-size:12px;margin-top:8px;font-weight:600}
+.time-row .sync{margin-left:auto}
+.controls{display:flex;align-items:center;justify-content:center;gap:36px;margin-top:20px}
+.ctl{border:0;background:none;color:#fff;cursor:pointer;display:grid;place-items:center;padding:6px}
+.play-main{width:76px;height:76px;border-radius:50%;background:#f5f5f5;color:#000}
+.ready-btn{margin-top:22px}.ready-btn.done{background:var(--red);border-color:var(--red)}
+.result{display:flex;gap:13px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:13px 0;cursor:pointer;font-family:inherit;color:#fff}
+.result:first-child{border-top:0;margin-top:6px}
+.result img{width:92px;height:52px;object-fit:cover;border-radius:12px;flex:none;filter:grayscale(.4)}
+.result .t{font-size:14px;font-weight:600;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.result .a{color:var(--mut);font-size:12px;margin-top:3px}
+.result .go{margin-left:auto;flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center}
+.empty{color:var(--mut);font-size:14px;padding:12px 0 2px}
+.local-row{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:13px 0;cursor:pointer;font-family:inherit;color:#fff}
+.local-row .ic{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center}
+.local-row .t{font-size:14px;font-weight:600}.local-row .a{color:var(--mut);font-size:12px;margin-top:2px}
+.toast{position:fixed;left:50%;transform:translateX(-50%) translateY(16px);bottom:24px;background:#f5f5f5;color:#000;padding:12px 20px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:9;max-width:92%;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><span class="dotlogo">PIXEL<b>.</b></span><span class="ver">v4</span><span class="tag">Music Together</span></header>
+
+  <section class="view on" id="view-splash">
+    <div class="hero"><canvas id="heroWave" width="760" height="560"></canvas>
+      <div class="hero-txt"><div class="big">Good<br>Music Today<b>.</b></div><div class="sub">Sound in a cleaner way</div></div>
+    </div>
+    <div class="modes"><button id="modeOnline" class="on">Online</button><button id="modeOffline">Offline Nearby</button></div>
+    <div class="card" id="onlineCard">
+      <label for="myName">Your name</label>
+      <input type="text" id="myName" placeholder="Name" autocomplete="off">
+      <div style="height:14px"></div>
+      <button class="btn wide create" id="createBtn">Create Room</button>
+      <div class="or">OR</div>
+      <label for="inviteCode">Invite code</label>
+      <div class="row"><input type="text" class="code" id="inviteCode" maxlength="8" placeholder="K7QX2M9P" autocomplete="off"><button class="btn" id="joinBtn">Join</button></div>
+      <div class="msg" id="splashMsg"></div>
+    </div>
+    <div class="card hidden" id="offlineCard">
+      <label for="myName2">Your name</label>
+      <input type="text" id="myName2" placeholder="Name" autocomplete="off">
+      <div style="height:14px"></div>
+      <button class="btn wide create" id="hostBtn">Host Room</button>
+      <div class="or">OR</div>
+      <label for="hostIp">Host address</label>
+      <input type="text" id="hostIp" placeholder="192.168.43.1" autocomplete="off" inputmode="decimal">
+      <label for="offlineCode">Invite code</label>
+      <div class="row"><input type="text" class="code" id="offlineCode" maxlength="8" placeholder="K7QX2M9P" autocomplete="off"><button class="btn" id="joinOfflineBtn">Join</button></div>
+      <div class="msg" id="offlineMsg"></div>
+    </div>
+  </section>
+
+  <!-- ROOM -->
+  <section class="view" id="view-room">
+
+    <div class="card">
+      <div class="room-top">
+        <div>
+          <div class="lbl">ROOM CODE</div>
+          <div class="room-code" id="roomCode">--------</div>
+          <div class="joined" id="joinedCount">0 phones joined</div>
+        </div>
+        <button class="leave" id="leaveBtn">Leave</button>
+      </div>
+      <div class="share-row">
+        <button class="btn light" id="copyCodeBtn">Copy Link</button>
+        <button class="btn light" id="shareBtn">WhatsApp</button>
+      </div>
+      <div class="members" id="members"></div>
+    </div>
+
+    <div class="card" id="nowCard">
+      <div class="now-head">
+        <h2>Now Playing</h2>
+        <span class="state-badge" id="playState">No song</span>
+      </div>
+      <div class="art" id="nowArt">
+        <canvas id="wave" width="760" height="475"></canvas>
+        <div id="ytHolder" style="display:none;width:100%;height:100%"></div>
+        <img id="nowImg" alt="" style="display:none">
+      </div>
+      <div class="song-title" id="songTitle">No song yet</div>
+      <div class="song-by" id="songBy"></div>
+      <div class="progress"><i id="progBar"></i></div>
+      <div class="time-row"><span id="tCur">0:00</span><span>/</span><span id="tDur">0:00</span><span class="sync" id="syncInfo"></span></div>
+
+      <div class="controls">
+        <button class="ctl" id="prevBtn" aria-label="Previous song">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9.5 12z"/></svg>
+        </button>
+        <button class="ctl play-main" id="playBtn" aria-label="Play or pause for everyone">
+          <svg id="playIcon" width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <button class="ctl" id="nextBtn" aria-label="Next song">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z"/></svg>
+        </button>
+      </div>
+
+      <button class="btn wide light ready-btn" id="readyBtn">Sound On</button>
+    </div>
+
+    <div class="card">
+      <h2>YouTube</h2>
+      <div style="height:14px"></div>
+      <div class="row">
+        <input type="text" id="searchInput" placeholder="Search music" autocomplete="off">
+        <button class="btn" id="searchBtn">Search</button>
+      </div>
+      <div id="ytResults"></div>
+    </div>
+
+    <div class="card">
+      <h2>My Music</h2>
+      <p class="empty" id="localHint" style="padding:4px 0 0"></p>
+      <button class="btn wide light" id="localCard" style="margin-top:14px">Show Phone Songs</button>
+      <div id="localList"></div>
+      <input type="file" id="fileInput" accept="audio/*" multiple hidden>
+    </div>
+
+  </section>
+
+  <div class="toast" id="toast"></div>
+</div>
+<audio id="audio" preload="auto"></audio>
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+let API="https://pixel-player-api.azadxworks.workers.dev";
+const $=id=>document.getElementById(id);
+const pid=localStorage.getItem("pp_pid")||("p"+Math.random().toString(36).slice(2,10));
+localStorage.setItem("pp_pid",pid);
+let myName=localStorage.getItem("pp_name")||"";
+let room=null,ready=false,offset=0,lastSeq=-1,queue=[],qIndex=-1,localSongs=[];
+let ytPlayer=null,ytReady=false,pendingYt=null,startTimer=null;
+const audio=$("audio");
+$("myName").value=myName;
+const bn=n=>String(n);
+const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(t){const el=$("toast");el.textContent=t;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2600);}
+function show(view){
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));
+  $("view-"+view).classList.add("on");
+  window.scrollTo(0,0);
+}
+async function api(path,opts){const r=await fetch(API+path,opts);const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||("HTTP "+r.status));return d;}
+async function syncClock(){
+  let best=null;
+  for(let i=0;i<3;i++){const t0=Date.now();try{const d=await api("/time");const t1=Date.now();
+    const off=d.serverNow-(t0+t1)/2,rtt=t1-t0;if(!best||rtt<best.rtt)best={off,rtt};}catch(e){}}
+  if(best){offset=best.off;$("syncInfo").textContent="sync ±"+Math.round(best.rtt/2)+"ms";}
+}
+const serverNow=()=>Date.now()+offset;
+function saveName(){myName=$("myName").value.trim()||"Guest";localStorage.setItem("pp_name",myName);}
+async function createRoom(){
+  saveName();$("splashMsg").textContent="Creating…";
+  try{const d=await api("/room",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:myName,pid})});
+    enterRoom(d.room);}catch(e){$("splashMsg").textContent="Failed: "+e.message;}
+}
+async function joinRoom(codeRaw){
+  saveName();const code=(codeRaw||$("inviteCode").value).trim().toUpperCase();
+  if(code.length<4){$("splashMsg").textContent="Enter invite code";return;}
+  $("splashMsg").textContent="Joining…";
+  try{const d=await api("/room/"+code+"/join",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({pid,name:myName,ready})});
+    enterRoom(d.room);}catch(e){$("splashMsg").textContent=e.message==="room not found"?"এই code-এর room পাওয়া যায়নি":"Failed: "+e.message;}
+}
+function enterRoom(r){
+  room=r;lastSeq=-1;
+  $("roomCode").textContent=r.id;
+  history.replaceState(null,"","?room="+r.id);
+  renderMembers();show("room");syncClock();
+  toast("Room "+r.id);
+}
+function renderMembers(){
+  if(!room)return;
+  const list=Object.entries(room.members||{});
+  const readyCount=list.filter(([,m])=>m.ready).length;
+  $("joinedCount").innerHTML="<b>"+bn(list.length)+" phones</b> joined · "+bn(readyCount)+" ready";
+  $("members").innerHTML=list.map(([id,m])=>
+    `<div class="member"><span class="dot${m.ready?"":" off"}"></span><span class="who">${esc(m.name)}</span>`+
+    `<span class="role">${m.host?"Host":""}${m.host&&id===pid?" · ":""}${id===pid?"You":""}</span>`+
+    `<span class="badge${m.ready?"":" no"}">${m.ready?"Ready":"Not ready"}</span></div>`).join("")
+    ||'<div class="empty">No one yet</div>';
+}
+async function heartbeat(){
+  if(!room)return;
+  try{const d=await api("/room/"+room.id+"/join",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({pid,name:myName,ready})});applyRoom(d.room);}catch(e){}
+}
+async function poll(){
+  if(!room)return;
+  try{const d=await api("/room/"+room.id);applyRoom(d.room);}catch(e){}
+}
+function applyRoom(r){
+  const prevSong=room&&room.song?JSON.stringify(room.song):"";
+  room=r;renderMembers();
+  const nowSong=r.song?JSON.stringify(r.song):"";
+  if(nowSong!==prevSong&&r.song)loadSong(r.song);
+  if(r.state&&r.state.seq!==lastSeq){lastSeq=r.state.seq;applyState(r.state);}
+}
+function loadSong(song){
+  $("songTitle").textContent=song.name||"Song";
+  $("songBy").textContent=(song.kind==="youtube"?"YouTube":song.kind==="upload"?"My Music":"Link")+(song.by?" · "+song.by:"");
+  stopAll();
+  if(song.kind==="youtube"&&song.ytId){
+    $("wave").style.display="none";$("nowImg").style.display="none";$("ytHolder").style.display="block";
+    if(ytReady&&ytPlayer){ytPlayer.cueVideoById(song.ytId);}
+    else pendingYt=song.ytId;
+  }else{
+    $("ytHolder").style.display="none";
+    if(song.thumb){$("nowImg").src=song.thumb;$("nowImg").style.display="block";$("wave").style.display="none";}
+    else{$("nowImg").style.display="none";$("wave").style.display="block";}
+    audio.src=song.kind==="upload"?API+"/song/"+room.id:(song.url||"");
+    audio.load();
+  }
+}
+function stopAll(){clearTimeout(startTimer);try{audio.pause();}catch(e){}
+  if(ytReady&&ytPlayer&&ytPlayer.pauseVideo)try{ytPlayer.pauseVideo();}catch(e){}}
+function isYt(){return room&&room.song&&room.song.kind==="youtube";}
+function curPos(){
+  if(isYt()&&ytReady&&ytPlayer&&ytPlayer.getCurrentTime)return ytPlayer.getCurrentTime()||0;
+  return audio.currentTime||0;
+}
+function duration(){
+  if(isYt()&&ytReady&&ytPlayer&&ytPlayer.getDuration)return ytPlayer.getDuration()||0;
+  return audio.duration||0;
+}
+function playAt(position,startAtServer){
+  stopAll();
+  const delay=Math.max(0,startAtServer-serverNow());
+  const begin=()=>{
+    const pos=position+Math.max(0,(serverNow()-startAtServer)/1000);
+    if(isYt()){if(ytReady&&ytPlayer){ytPlayer.seekTo(pos,true);ytPlayer.playVideo();}}
+    else{try{audio.currentTime=pos;}catch(e){}audio.play().catch(()=>toast("Tap Sound On first"));}
+  };
+  if(delay>60)startTimer=setTimeout(begin,delay);else begin();
+}
+function applyState(st){
+  $("playIcon").innerHTML=st.playing?'<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>':'<path d="M8 5v14l11-7z"/>';
+  const badge=$("playState");
+  if(!room.song){badge.textContent="No song";badge.className="state-badge";}
+  else if(st.playing){badge.textContent="PLAYING";badge.className="state-badge playing";}
+  else{badge.textContent="PAUSED";badge.className="state-badge";}
+  if(!room.song)return;
+  if(st.playing&&st.startAt)playAt(st.position||0,st.startAt);
+  else{stopAll();
+    if(isYt()){if(ytReady&&ytPlayer)ytPlayer.seekTo(st.position||0,true);}
+    else try{audio.currentTime=st.position||0;}catch(e){}}
+}
+async function control(action,position){
+  if(!room){toast("Join a room first");return;}
+  if(!room.song&&action==="play"){toast("Pick a song first");return;}
+  try{const d=await api("/room/"+room.id+"/control",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({action,position:position||0,by:myName})});applyRoom(d.room);}catch(e){toast("Failed: "+e.message);}
+}
+$("playBtn").onclick=()=>{
+  if(!ready){makeReady();}
+  if(room&&room.state&&room.state.playing)control("pause");
+  else control("play",room&&room.state?room.state.position||0:0);
+};
+$("prevBtn").onclick=()=>stepQueue(-1);
+$("nextBtn").onclick=()=>stepQueue(1);
+function stepQueue(d){
+  if(!queue.length){toast("Search first");return;}
+  qIndex=(qIndex+d+queue.length)%queue.length;pickYt(queue[qIndex],qIndex);
+}
+function makeReady(){
+  ready=true;
+  audio.play().then(()=>{audio.pause();}).catch(()=>{});
+  if(ytReady&&ytPlayer){try{ytPlayer.mute();ytPlayer.playVideo();setTimeout(()=>{ytPlayer.pauseVideo();ytPlayer.unMute();},300);}catch(e){}}
+  const b=$("readyBtn");b.textContent="Sound On";b.classList.add("done");
+  heartbeat();toast("Ready");
+}
+$("readyBtn").onclick=makeReady;
+// YouTube search
+async function searchYt(q){
+  q=(q||$("searchInput").value).trim();if(!q)return;
+  const ytId=extractYtId(q);
+  if(ytId){pickYt({id:ytId,title:"YouTube Song",thumb:"https://i.ytimg.com/vi/"+ytId+"/hqdefault.jpg"},-1);return;}
+  $("ytResults").innerHTML='<div class="empty">Searching…</div>';
+  try{const d=await api("/yt-search?q="+encodeURIComponent(q));
+    queue=d.results||[];
+    if(!queue.length){$("ytResults").innerHTML='<div class="empty">কিছু পাওয়া যায়নি। অন্য নামে Search, অথবা YouTube link paste করুন।</div>';return;}
+    $("ytResults").innerHTML=queue.map((v,i)=>
+      `<button class="result" data-i="${i}"><img loading="lazy" src="${v.thumb}" alt=""><span><span class="t">${esc(v.title)}</span><span class="a" style="display:block">YouTube</span></span><span class="go"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span></button>`).join("");
+    document.querySelectorAll("#ytResults .result").forEach(c=>c.onclick=()=>pickYt(queue[+c.dataset.i],+c.dataset.i));
+  }catch(e){$("ytResults").innerHTML='<div class="empty">Search failed</div>';}
+}
+function extractYtId(s){
+  const m=s.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  return m?m[1]:null;
+}
+async function pickYt(v,i){
+  if(!room){toast("Join a room first");show("splash");return;}
+  qIndex=i;if(!ready)makeReady();
+  try{const d=await api("/room/"+room.id+"/song-set",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({kind:"youtube",ytId:v.id,name:v.title,thumb:v.thumb,by:myName})});
+    applyRoom(d.room);
+    $("nowCard").scrollIntoView({behavior:"smooth",block:"start"});
+    setTimeout(()=>control("play",0),900);
+  }catch(e){toast("Failed: "+e.message);}
+}
+$("searchBtn").onclick=()=>searchYt();
+$("searchInput").addEventListener("keydown",e=>{if(e.key==="Enter")searchYt();});
+// Local songs: Android bridge (file permission) or web file picker
+$("localCard").onclick=()=>{
+  if(window.PixelBridge&&PixelBridge.requestSongs){toast("Allow permission");PixelBridge.requestSongs();}
+  else $("fileInput").click();
+};
+window.onNativeSongs=function(json){
+  try{localSongs=JSON.parse(json);}catch(e){localSongs=[];}
+  renderLocal();
+  if(!localSongs.length)toast("No songs found");
+};
+window.onNativeUploaded=function(ok,msg){
+  if(ok){toast("Song ready — press Play");poll();$("nowCard").scrollIntoView({behavior:"smooth"});}
+  else toast("Upload failed "+(msg||""));
+};
+function renderLocal(){
+  const box=$("localList");
+  box.innerHTML=localSongs.map((s,i)=>
+    `<button class="local-row" data-local="${i}"><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M9 18V6l10-2v11" stroke="#f4f6f8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.8" fill="#7c6cff"/><circle cx="16.5" cy="15" r="2.8" fill="#7c6cff"/></svg></span><span><span class="t">${esc(s.title)}</span><span class="a" style="display:block">${esc(s.artist||"My Music")}</span></span></button>`).join("");
+  box.querySelectorAll("[data-local]").forEach(c=>c.onclick=()=>pickLocal(localSongs[+c.dataset.local]));
+  if(localSongs.length)$("localHint").textContent=localSongs.length+" songs";
+}
+async function pickLocal(s){
+  if(!room){toast("Join a room first");show("splash");return;}
+  if(!ready)makeReady();
+  if(s.uri&&window.PixelBridge&&PixelBridge.uploadSong){
+    toast("Sending song…");
+    PixelBridge.uploadSong(s.uri,API+"/room/"+room.id+"/upload?name="+encodeURIComponent(s.title)+"&by="+encodeURIComponent(myName));
+  }else if(s.file){uploadFile(s.file);}
+}
+async function uploadFile(file){
+  if(file.size>24*1024*1024){toast("Max 24MB");return;}
+  toast("Sending song…");
+  try{const d=await api("/room/"+room.id+"/upload?name="+encodeURIComponent(file.name.replace(/\.[^.]+$/,""))+"&by="+encodeURIComponent(myName),
+    {method:"POST",headers:{"Content-Type":file.type||"audio/mpeg"},body:file});
+    applyRoom(d.room);$("nowCard").scrollIntoView({behavior:"smooth"});toast("Song ready — press Play");
+  }catch(e){toast("Upload failed: "+e.message);}
+}
+$("fileInput").addEventListener("change",e=>{
+  const files=[...e.target.files];
+  localSongs=files.map(f=>({title:f.name.replace(/\.[^.]+$/,""),artist:"My Music",file:f}));
+  renderLocal();
+  if(files.length===1&&room)pickLocal(localSongs[0]);
+});
+// Room actions
+$("createBtn").onclick=createRoom;
+$("joinBtn").onclick=()=>joinRoom();
+$("inviteCode").addEventListener("keydown",e=>{if(e.key==="Enter")joinRoom();});
+$("copyCodeBtn").onclick=async()=>{
+  const link=location.origin+location.pathname+"?room="+(room?room.id:"");
+  try{await navigator.clipboard.writeText(link);toast("Link copied");}catch(e){toast(link);}
+};
+$("shareBtn").onclick=()=>{
+  if(!room)return;
+  const link=location.origin+location.pathname+"?room="+room.id;
+  const text="Pixel Player room. Code: "+room.id+" Link: "+link;
+  window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank");
+};
+$("leaveBtn").onclick=()=>{room=null;stopAll();history.replaceState(null,"",location.pathname);show("splash");toast("Left room");};
+// Progress + wave + drift correction
+const fmt=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");};
+setInterval(()=>{
+  const pos=curPos(),dur=duration();
+  $("tCur").textContent=fmt(pos);$("tDur").textContent=fmt(dur);
+  $("progBar").style.width=(dur>0?Math.min(100,pos/dur*100):0)+"%";
+  if(room&&room.state&&room.state.playing&&room.state.startAt&&ready){
+    const expected=(room.state.position||0)+Math.max(0,(serverNow()-room.state.startAt)/1000);
+    const drift=pos-expected;
+    if(Math.abs(drift)>(isYt()?1.2:0.4)&&expected>0){
+      if(isYt()){if(ytReady&&ytPlayer)ytPlayer.seekTo(expected,true);}
+      else try{audio.currentTime=expected;}catch(e){}
+    }
+  }
+},700);
+(function wave(){
+  const drawLines=(c,playing,t)=>{
+    const x=c.getContext("2d");x.clearRect(0,0,c.width,c.height);
+    x.fillStyle="#000";x.fillRect(0,0,c.width,c.height);
+    const cx=c.width/2,amp=playing?1:.55;
+    for(let i=0;i<64;i++){
+      const y=14+i*(c.height-28)/63, ph=i/63*Math.PI*2.2;
+      const w=(Math.sin(ph+t)*.5+.5)*(c.width*.36)*amp+8;
+      const off=Math.sin(ph*1.4+t*.8)*c.width*.10*amp;
+      x.strokeStyle="rgba(255,255,255,"+(0.25+0.65*Math.abs(Math.sin(ph+t)))+")";
+      x.lineWidth=2;x.beginPath();x.moveTo(cx+off-w,y);x.lineTo(cx+off+w,y);x.stroke();
+    }
+  };
+  let t=0;
+  (function draw(){requestAnimationFrame(draw);t+=0.02;
+    const playing=room&&room.state&&room.state.playing;
+    const hw=$("heroWave");if(hw&&$("view-splash").classList.contains("on"))drawLines(hw,true,t);
+    const c=$("wave");if(c&&c.style.display!=="none")drawLines(c,playing,t);
+  })();
+})();
+// YouTube IFrame API
+window.onYouTubeIframeAPIReady=function(){
+  ytPlayer=new YT.Player("ytHolder",{width:"100%",height:"100%",
+    playerVars:{playsinline:1,rel:0,modestbranding:1},
+    events:{onReady:()=>{ytReady=true;if(pendingYt){ytPlayer.cueVideoById(pendingYt);pendingYt=null;}}}});
+};
+
+// Mode: Online / Offline Nearby (host phone hotspot, app hosts local server)
+let offline=false;
+function setMode(off){
+  offline=off;
+  $("modeOnline").classList.toggle("on",!off);$("modeOffline").classList.toggle("on",off);
+  $("onlineCard").classList.toggle("hidden",off);$("offlineCard").classList.toggle("hidden",!off);
+  if(off)$("myName2").value=$("myName").value;else $("myName").value=$("myName2").value;
+}
+$("modeOnline").onclick=()=>{API="https://pixel-player-api.azadxworks.workers.dev";setMode(false);};
+$("modeOffline").onclick=()=>setMode(true);
+window.onHostReady=function(ip){
+  API="http://127.0.0.1:8765";
+  saveName2();createRoom().then(()=>{if(room)toast("Host "+ip+" · Code "+room.id);});
+};
+window.onHostFailed=function(msg){$("offlineMsg").textContent="Host failed "+(msg||"");};
+function saveName2(){myName=$("myName2").value.trim()||"Host";localStorage.setItem("pp_name",myName);$("myName").value=myName;}
+$("hostBtn").onclick=()=>{
+  saveName2();
+  if(window.PixelBridge&&PixelBridge.startHost){$("offlineMsg").textContent="Starting host…";PixelBridge.startHost();}
+  else $("offlineMsg").textContent="Host works in the app. Guests can join here.";
+};
+$("joinOfflineBtn").onclick=()=>{
+  saveName2();
+  let ip=$("hostIp").value.trim().replace(/^https?:\/\//,"").replace(/\/$/,"");
+  if(!ip){$("offlineMsg").textContent="Enter host address";return;}
+  if(!ip.includes(":"))ip+=":8765";
+  API="http://"+ip;
+  joinRoom($("offlineCode").value);
+};
+// If this page was served by a host phone, go straight to offline join
+if(/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)){
+  API=location.origin;setMode(true);$("hostIp").value=location.hostname;
+}
+// Polling loops
+setInterval(poll,900);
+setInterval(heartbeat,5000);
+setInterval(syncClock,30000);
+// Deep link ?room=CODE
+(function(){
+  const code=new URLSearchParams(location.search).get("room");
+  if(code&&!offline){$("inviteCode").value=code.toUpperCase();joinRoom(code);}
+})();
+</script>
+</body>
+</html>
