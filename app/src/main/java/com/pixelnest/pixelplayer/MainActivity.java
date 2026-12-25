@@ -1,0 +1,161 @@
+package com.pixelnest.pixelplayer;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.MediaStore;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
+public class MainActivity extends Activity {
+    private WebView web;
+    private ValueCallback<Uri[]> fileCallback;
+    private static final int REQ_AUDIO = 41;
+    private static final int REQ_FILE = 42;
+
+    @Override protected void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        web = new WebView(this);
+        setContentView(web);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(true);
+        web.setWebViewClient(new WebViewClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams params) {
+                fileCallback = cb;
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.setType("audio/*");
+                i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                startActivityForResult(Intent.createChooser(i, "গান বাছুন"), REQ_FILE);
+                return true;
+            }
+        });
+        web.addJavascriptInterface(new Bridge(), "PixelBridge");
+        String url = "https://pixelplayer.pages.dev/";
+        Intent intent = getIntent();
+        if (intent != null && intent.getData() != null) url = intent.getData().toString();
+        web.loadUrl(url);
+    }
+
+    private String audioPermission() {
+        return Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_AUDIO
+                                           : Manifest.permission.READ_EXTERNAL_STORAGE;
+    }
+
+    private void sendSongsToWeb() {
+        JSONArray arr = new JSONArray();
+        try {
+            String[] proj = {MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE,
+                    MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.DURATION};
+            Cursor c = getContentResolver().query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, proj,
+                    MediaStore.Audio.Media.DURATION + " > 10000", null,
+                    MediaStore.Audio.Media.TITLE + " ASC");
+            if (c != null) {
+                while (c.moveToNext() && arr.length() < 300) {
+                    JSONObject o = new JSONObject();
+                    long id = c.getLong(0);
+                    o.put("title", c.getString(1) == null ? "Song" : c.getString(1));
+                    o.put("artist", c.getString(2) == null ? "" : c.getString(2));
+                    o.put("duration", c.getLong(3));
+                    o.put("uri", Uri.withAppendedPath(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, String.valueOf(id)).toString());
+                    arr.put(o);
+                }
+                c.close();
+            }
+        } catch (Exception ignored) {}
+        final String json = JSONObject.quote(arr.toString());
+        runOnUiThread(() -> web.evaluateJavascript("window.onNativeSongs && window.onNativeSongs(" + json + ")", null));
+    }
+
+    public class Bridge {
+        /** Website asks for the phone's songs: request file/audio permission, then list them. */
+        @JavascriptInterface public void requestSongs() {
+            runOnUiThread(() -> {
+                if (checkSelfPermission(audioPermission()) == PackageManager.PERMISSION_GRANTED) sendSongsToWeb();
+                else requestPermissions(new String[]{audioPermission()}, REQ_AUDIO);
+            });
+        }
+
+        /** Upload a chosen local song to the room so every phone can play it in sync. */
+        @JavascriptInterface public void uploadSong(final String uriStr, final String uploadUrl) {
+            new Thread(() -> {
+                boolean ok = false; String msg = "";
+                try {
+                    Uri uri = Uri.parse(uriStr);
+                    String type = getContentResolver().getType(uri);
+                    ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                    try (InputStream in = getContentResolver().openInputStream(uri)) {
+                        byte[] buf = new byte[65536]; int n;
+                        while ((n = in.read(buf)) > 0) {
+                            bos.write(buf, 0, n);
+                            if (bos.size() > 24 * 1024 * 1024) throw new Exception("max 24MB");
+                        }
+                    }
+                    HttpURLConnection conn = (HttpURLConnection) new URL(uploadUrl).openConnection();
+                    conn.setRequestMethod("POST");
+                    conn.setDoOutput(true);
+                    conn.setConnectTimeout(30000); conn.setReadTimeout(60000);
+                    conn.setRequestProperty("Content-Type", type != null ? type : "audio/mpeg");
+                    try (OutputStream out = conn.getOutputStream()) { out.write(bos.toByteArray()); }
+                    int code = conn.getResponseCode();
+                    ok = code >= 200 && code < 300;
+                    if (!ok) msg = "HTTP " + code;
+                } catch (Exception e) { msg = String.valueOf(e.getMessage()); }
+                final boolean fok = ok; final String fmsg = JSONObject.quote(msg);
+                runOnUiThread(() -> web.evaluateJavascript(
+                        "window.onNativeUploaded && window.onNativeUploaded(" + fok + "," + fmsg + ")", null));
+            }).start();
+        }
+    }
+
+    @Override public void onRequestPermissionsResult(int req, String[] perms, int[] results) {
+        super.onRequestPermissionsResult(req, perms, results);
+        if (req == REQ_AUDIO) {
+            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) sendSongsToWeb();
+            else runOnUiThread(() -> web.evaluateJavascript("window.onNativeSongs && window.onNativeSongs('[]')", null));
+        }
+    }
+
+    @Override protected void onActivityResult(int req, int result, Intent data) {
+        super.onActivityResult(req, result, data);
+        if (req == REQ_FILE && fileCallback != null) {
+            Uri[] uris = null;
+            if (result == RESULT_OK && data != null) {
+                if (data.getClipData() != null) {
+                    uris = new Uri[data.getClipData().getItemCount()];
+                    for (int i = 0; i < uris.length; i++) uris[i] = data.getClipData().getItemAt(i).getUri();
+                } else if (data.getData() != null) uris = new Uri[]{data.getData()};
+            }
+            fileCallback.onReceiveValue(uris);
+            fileCallback = null;
+        }
+    }
+
+    @Override public void onBackPressed() {
+        if (web != null && web.canGoBack()) web.goBack();
+        else super.onBackPressed();
+    }
+}

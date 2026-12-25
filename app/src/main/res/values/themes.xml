@@ -1,0 +1,1 @@
+<resources><style name="Theme.PixelPlayer" parent="android:Theme.Material.NoActionBar"><item name="android:windowBackground">#14092b</item><item name="android:statusBarColor">#14092b</item><item name="android:navigationBarColor">#14092b</item></style></resources>
