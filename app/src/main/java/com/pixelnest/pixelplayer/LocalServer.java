@@ -48,6 +48,13 @@ public class LocalServer {
         return hostIp();
     }
 
+    public synchronized void stop() {
+        running = false;
+        try { if (server != null) server.close(); } catch (Exception ignored) {}
+        server = null;
+        synchronized (rooms) { rooms.clear(); songs.clear(); }
+    }
+
     public static String hostIp() {
         String fallback = "192.168.43.1";
         try {
@@ -147,7 +154,16 @@ public class LocalServer {
             if (i > 0) qs.put(kv.substring(0, i), URLDecoder.decode(kv.substring(i + 1), "UTF-8"));
         }
         if (method.equals("OPTIONS")) { send(out, 200, "text/plain", new byte[0], null); return; }
-        if (path.equals("/") || path.equals("/index.html")) {
+        if (path.equals("/logo.png") || path.equals("/icon-192.png")) {
+            try (InputStream a = ctx.getAssets().open("logo.png")) {
+                ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                byte[] buf = new byte[16384]; int n;
+                while ((n = a.read(buf)) > 0) bos.write(buf, 0, n);
+                send(out, 200, "image/png", bos.toByteArray(), null);
+            } catch (Exception e) { send(out, 404, "text/plain", new byte[0], null); }
+            return;
+        }
+        if (path.equals("/") || path.equals("/index.html") || path.equals("/app.html")) {
             try (InputStream a = ctx.getAssets().open("index.html")) {
                 ByteArrayOutputStream bos = new ByteArrayOutputStream();
                 byte[] buf = new byte[16384]; int n;
@@ -215,6 +231,21 @@ public class LocalServer {
                             .put("ready", b.optBoolean("ready")).put("seen", System.currentTimeMillis()).put("host", wasHost));
                     prune(r); json(out, 200, new JSONObject().put("room", r)); return;
                 }
+                if (seg.size() == 3 && seg.get(2).equals("leave")) {
+                    JSONObject b = body.length > 0 ? new JSONObject(new String(body, StandardCharsets.UTF_8)) : new JSONObject();
+                    if (b.has("pid")) r.getJSONObject("members").remove(b.getString("pid"));
+                    prune(r); json(out, 200, new JSONObject().put("ok", true).put("room", r)); return;
+                }
+                if (seg.size() == 3 && seg.get(2).equals("cancel")) {
+                    JSONObject b = body.length > 0 ? new JSONObject(new String(body, StandardCharsets.UTF_8)) : new JSONObject();
+                    JSONObject members = r.getJSONObject("members");
+                    String pidv = b.optString("pid", "");
+                    if (!members.has(pidv) || !members.getJSONObject(pidv).optBoolean("host")) {
+                        json(out, 403, new JSONObject().put("error", "only host can cancel")); return;
+                    }
+                    rooms.remove(id); songs.remove(id);
+                    json(out, 200, new JSONObject().put("ok", true).put("cancelled", true)); return;
+                }
                 if (seg.size() == 3 && seg.get(2).equals("song-set")) {
                     JSONObject b = new JSONObject(new String(body, StandardCharsets.UTF_8));
                     JSONObject song = new JSONObject().put("kind", b.optString("kind", "url"))
@@ -246,6 +277,10 @@ public class LocalServer {
                     if (action.equals("play")) {
                         r.put("state", new JSONObject().put("playing", true).put("position", b.optDouble("position", 0))
                                 .put("startAt", System.currentTimeMillis() + 2500).put("seq", seq).put("by", b.optString("by", "")));
+                    } else if (action.equals("seek")) {
+                        boolean playing = st.optBoolean("playing");
+                        r.put("state", new JSONObject().put("playing", playing).put("position", b.optDouble("position", 0))
+                                .put("startAt", playing ? System.currentTimeMillis() + 2500 : JSONObject.NULL).put("seq", seq).put("by", b.optString("by", "")));
                     } else if (action.equals("pause")) {
                         double pos = st.optBoolean("playing") && !st.isNull("startAt")
                                 ? st.optDouble("position", 0) + Math.max(0, (System.currentTimeMillis() - st.optLong("startAt")) / 1000.0)

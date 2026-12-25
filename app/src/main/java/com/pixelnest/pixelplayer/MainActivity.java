@@ -45,6 +45,7 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(true);
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW); // offline host is http on hotspot LAN
         web.setWebViewClient(new WebViewClient() {
             @Override public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
                 if (req.isForMainFrame()) v.loadUrl("file:///android_asset/index.html");
@@ -61,7 +62,7 @@ public class MainActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new Bridge(), "PixelBridge");
-        String url = "https://pixelplayer.pages.dev/?v=5";
+        String url = "https://pixelplayer.pages.dev/?v=6";
         Intent intent = getIntent();
         if (intent != null && intent.getData() != null) url = intent.getData().toString();
         web.loadUrl(url);
@@ -115,6 +116,17 @@ public class MainActivity extends Activity {
             }).start();
         }
 
+        /** Share room link through Android share sheet (never navigate WebView away). */
+        @JavascriptInterface public void shareText(final String text) {
+            runOnUiThread(() -> {
+                Intent i = new Intent(Intent.ACTION_SEND);
+                i.setType("text/plain"); i.putExtra(Intent.EXTRA_TEXT, text);
+                startActivity(Intent.createChooser(i, "Share room"));
+            });
+        }
+        @JavascriptInterface public void stopHost() {
+            new Thread(() -> { if (localServer != null) localServer.stop(); }).start();
+        }
         /** Website asks for the phone's songs: request file/audio permission, then list them. */
         @JavascriptInterface public void requestSongs() {
             runOnUiThread(() -> {
@@ -179,7 +191,13 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
-        if (web != null && web.canGoBack()) web.goBack();
-        else super.onBackPressed();
+        // Room -> Home inside the page first; only exit the app from Home.
+        if (web == null) { super.onBackPressed(); return; }
+        web.evaluateJavascript("window.handleNativeBack ? window.handleNativeBack() : false", value -> {
+            if (!"true".equals(value)) {
+                if (web.canGoBack()) web.goBack();
+                else MainActivity.super.onBackPressed();
+            }
+        });
     }
 }
