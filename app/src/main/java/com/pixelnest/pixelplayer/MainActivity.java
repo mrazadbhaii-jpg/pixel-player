@@ -4,7 +4,12 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.IntentFilter;
 import android.database.Cursor;
+import android.media.AudioManager;
+import android.view.KeyEvent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -64,9 +69,17 @@ public class MainActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new Bridge(), "PixelBridge");
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 43);
+        }
+        // Lock-screen / notification play-pause -> room control for everyone
+        registerReceiver(controlReceiver, new IntentFilter(PlaybackService.ACTION_CONTROL),
+                Build.VERSION.SDK_INT >= 33 ? Context.RECEIVER_NOT_EXPORTED : 0);
         web.clearCache(true);
         // timestamp = never a cached old UI; website update = app update automatically
-        String url = "https://pixelplayer.pages.dev/?app=7&t=" + System.currentTimeMillis();
+        String url = "https://pixelplayer.pages.dev/?app=8&t=" + System.currentTimeMillis();
         Intent intent = getIntent();
         if (intent != null && intent.getData() != null) url = intent.getData().toString();
         web.loadUrl(url);
@@ -128,6 +141,31 @@ public class MainActivity extends Activity {
                 startActivity(Intent.createChooser(i, "Share room"));
             });
         }
+        /** Room volume applied to this phone's music stream (no callback, so no loop). */
+        @JavascriptInterface public void setVolume(final double frac) {
+            runOnUiThread(() -> {
+                AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+                int max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+                int target = (int) Math.round(Math.min(1, Math.max(0, frac)) * max);
+                if (am.getStreamVolume(AudioManager.STREAM_MUSIC) != target) {
+                    am.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0);
+                }
+            });
+        }
+
+        /** Playing -> foreground service + wake lock (screen-off playback). Paused -> stop it. */
+        @JavascriptInterface public void playbackState(final boolean playing, final String title) {
+            runOnUiThread(() -> {
+                Intent i = new Intent(MainActivity.this, PlaybackService.class);
+                i.putExtra("title", title == null ? "Pixel Player" : title);
+                if (playing) {
+                    if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
+                } else {
+                    stopService(i);
+                }
+            });
+        }
+
         @JavascriptInterface public void stopHost() {
             new Thread(() -> { if (localServer != null) localServer.stop(); }).start();
         }
@@ -192,6 +230,38 @@ public class MainActivity extends Activity {
             fileCallback.onReceiveValue(uris);
             fileCallback = null;
         }
+    }
+
+    private final BroadcastReceiver controlReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            String action = i.getStringExtra("action");
+            if (action != null && web != null) runOnUiThread(() -> web.evaluateJavascript(
+                    "window.onNativeControl && window.onNativeControl(" + JSONObject.quote(action) + ")", null));
+        }
+    };
+
+    /** Hardware volume buttons: change this phone, then tell the room so every phone matches. */
+    @Override public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
+            AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+            am.adjustStreamVolume(AudioManager.STREAM_MUSIC,
+                    keyCode == KeyEvent.KEYCODE_VOLUME_UP ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER,
+                    AudioManager.FLAG_SHOW_UI);
+            int max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+            float frac = max > 0 ? (float) am.getStreamVolume(AudioManager.STREAM_MUSIC) / max : 1f;
+            if (web != null) web.evaluateJavascript(
+                    "window.onNativeVolume && window.onNativeVolume(" + frac + ")", null);
+            return true;
+        }
+        return super.onKeyDown(keyCode, event);
+    }
+
+    // Background / screen off: do NOT pause the WebView. PlaybackService (foreground
+    // + wake lock) keeps audio and sync alive while the screen is off.
+    @Override protected void onPause() { super.onPause(); }
+    @Override protected void onDestroy() {
+        try { unregisterReceiver(controlReceiver); } catch (Exception ignored) {}
+        super.onDestroy();
     }
 
     @Override public void onBackPressed() {

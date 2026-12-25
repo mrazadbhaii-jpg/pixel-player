@@ -190,7 +190,7 @@ public class LocalServer {
                 r.put("id", id); r.put("host", b.optString("name", "Host"));
                 r.put("members", new JSONObject()); r.put("song", JSONObject.NULL);
                 r.put("state", new JSONObject().put("playing", false).put("position", 0)
-                        .put("startAt", JSONObject.NULL).put("seq", 0));
+                        .put("startAt", JSONObject.NULL).put("seq", 0).put("volume", 1).put("volumeSeq", 0));
                 if (b.has("pid")) r.getJSONObject("members").put(b.getString("pid"),
                         new JSONObject().put("name", b.optString("name", "Host")).put("ready", false)
                                 .put("seen", System.currentTimeMillis()).put("host", true));
@@ -255,7 +255,9 @@ public class LocalServer {
                     if (b.has("thumb") && !b.isNull("thumb")) song.put("thumb", b.getString("thumb"));
                     r.put("song", song);
                     r.put("state", new JSONObject().put("playing", false).put("position", 0)
-                            .put("startAt", JSONObject.NULL).put("seq", r.getJSONObject("state").optInt("seq") + 1));
+                            .put("startAt", JSONObject.NULL).put("seq", r.getJSONObject("state").optInt("seq") + 1)
+                            .put("volume", r.getJSONObject("state").optDouble("volume", 1))
+                            .put("volumeSeq", r.getJSONObject("state").optInt("volumeSeq")));
                     json(out, 200, new JSONObject().put("room", r)); return;
                 }
                 if (seg.size() == 3 && seg.get(2).equals("upload")) {
@@ -266,7 +268,9 @@ public class LocalServer {
                             .put("type", headers.getOrDefault("content-type", "audio/mpeg"))
                             .put("size", body.length).put("by", qs.getOrDefault("by", "")));
                     r.put("state", new JSONObject().put("playing", false).put("position", 0)
-                            .put("startAt", JSONObject.NULL).put("seq", r.getJSONObject("state").optInt("seq") + 1));
+                            .put("startAt", JSONObject.NULL).put("seq", r.getJSONObject("state").optInt("seq") + 1)
+                            .put("volume", r.getJSONObject("state").optDouble("volume", 1))
+                            .put("volumeSeq", r.getJSONObject("state").optInt("volumeSeq")));
                     json(out, 200, new JSONObject().put("room", r)); return;
                 }
                 if (seg.size() == 3 && seg.get(2).equals("control")) {
@@ -274,19 +278,23 @@ public class LocalServer {
                     JSONObject st = r.getJSONObject("state");
                     int seq = st.optInt("seq") + 1;
                     String action = b.optString("action");
-                    if (action.equals("play")) {
+                    double vol = st.optDouble("volume", 1); int vseq = st.optInt("volumeSeq");
+                    if (action.equals("volume")) {
+                        st.put("volume", Math.min(1, Math.max(0, b.optDouble("volume", 0))));
+                        st.put("volumeSeq", vseq + 1); st.put("by", b.optString("by", ""));
+                    } else if (action.equals("play")) {
                         r.put("state", new JSONObject().put("playing", true).put("position", b.optDouble("position", 0))
-                                .put("startAt", System.currentTimeMillis() + 2500).put("seq", seq).put("by", b.optString("by", "")));
+                                .put("startAt", System.currentTimeMillis() + 1500).put("seq", seq).put("volume", vol).put("volumeSeq", vseq).put("by", b.optString("by", "")));
                     } else if (action.equals("seek")) {
                         boolean playing = st.optBoolean("playing");
                         r.put("state", new JSONObject().put("playing", playing).put("position", b.optDouble("position", 0))
-                                .put("startAt", playing ? System.currentTimeMillis() + 2500 : JSONObject.NULL).put("seq", seq).put("by", b.optString("by", "")));
+                                .put("startAt", playing ? System.currentTimeMillis() + 1500 : JSONObject.NULL).put("seq", seq).put("volume", vol).put("volumeSeq", vseq).put("by", b.optString("by", "")));
                     } else if (action.equals("pause")) {
                         double pos = st.optBoolean("playing") && !st.isNull("startAt")
                                 ? st.optDouble("position", 0) + Math.max(0, (System.currentTimeMillis() - st.optLong("startAt")) / 1000.0)
                                 : st.optDouble("position", 0);
                         r.put("state", new JSONObject().put("playing", false).put("position", pos)
-                                .put("startAt", JSONObject.NULL).put("seq", seq).put("by", b.optString("by", "")));
+                                .put("startAt", JSONObject.NULL).put("seq", seq).put("volume", vol).put("volumeSeq", vseq).put("by", b.optString("by", "")));
                     }
                     json(out, 200, new JSONObject().put("room", r)); return;
                 }

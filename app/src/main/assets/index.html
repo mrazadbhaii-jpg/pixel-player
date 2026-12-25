@@ -91,6 +91,12 @@ input.code{text-transform:uppercase;letter-spacing:3px;font-weight:700}
 .controls{display:flex;align-items:center;justify-content:center;gap:36px;margin-top:20px}
 .ctl{border:0;background:none;color:#fff;cursor:pointer;display:grid;place-items:center;padding:6px}
 .play-main{width:76px;height:76px;border-radius:50%;background:#f5f5f5;color:#000}
+.vol-row{display:flex;align-items:center;gap:14px;margin-top:20px}
+.vol-row .vi{flex:none;display:grid;place-items:center;color:#fff}
+.vol-row input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:4px;border-radius:99px;background:#2a2a2a;outline:none}
+.vol-row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#f5f5f5;border:0;box-shadow:0 2px 10px rgba(0,0,0,.6)}
+.vol-row input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#f5f5f5;border:0}
+.vol-pct{font-size:13px;font-weight:700;min-width:44px;text-align:right}
 .ready-btn{margin-top:22px}.ready-btn.done{background:var(--red);border-color:var(--red)}
 .result{display:flex;gap:13px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:13px 0;cursor:pointer;font-family:inherit;color:#fff}
 .result:first-child{border-top:0;margin-top:6px}
@@ -137,7 +143,7 @@ input[type=text]:focus,input[type=search]:focus{box-shadow:0 0 0 4px rgba(255,25
 </head>
 <body>
 <div class="wrap">
-  <header><img class="brand-logo" src="logo.png" alt="Pixel Player"><span class="dotlogo">PIXEL<b>.</b></span><span class="ver">v7</span><span class="tag">Music Together</span></header>
+  <header><img class="brand-logo" src="logo.png" alt="Pixel Player"><span class="dotlogo">PIXEL<b>.</b></span><span class="ver">v8</span><span class="tag">Music Together</span></header>
 
   <section class="view on" id="view-splash">
     <div class="hero"><canvas id="heroWave" width="760" height="560"></canvas>
@@ -217,6 +223,11 @@ input[type=text]:focus,input[type=search]:focus{box-shadow:0 0 0 4px rgba(255,25
         </button>
       </div>
 
+      <div class="vol-row">
+        <span class="vi"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M4 9v6h4l5 4V5L8 9H4z"/></svg></span>
+        <input type="range" id="volSlider" min="0" max="100" value="100" aria-label="Volume for everyone">
+        <span class="vol-pct" id="volPct">100%</span>
+      </div>
       <button class="btn wide light ready-btn" id="readyBtn">Sound On</button>
     </div>
 
@@ -253,7 +264,7 @@ const pid=localStorage.getItem("pp_pid")||("p"+Math.random().toString(36).slice(
 localStorage.setItem("pp_pid",pid);
 let myName=localStorage.getItem("pp_name")||"";
 let room=null,ready=false,offset=0,lastSeq=-1,queue=[],qIndex=-1,localSongs=[],roomGen=0,hostIp="",offlineRoom=false;
-let ytPlayer=null,ytReady=false,pendingYt=null,startTimer=null;
+let ytPlayer=null,ytReady=false,pendingYt=null,startTimer=null,lastVolSeq=-1,volTimer=null,lastHeal=0;
 const audio=$("audio");
 $("myName").value=myName;$("myName2").value=myName;
 const bn=n=>String(n);
@@ -315,7 +326,7 @@ function renderHostLink(){
 }
 function isHost(){return !!(room&&room.members&&room.members[pid]&&room.members[pid].host);}
 async function leaveRoom(tellServer=true){
-  const r=room;room=null;roomGen++;stopAll();ready=false;
+  const r=room;room=null;roomGen++;stopAll();notifyNative(false);ready=false;
   const b=$("readyBtn");b.classList.remove("done");b.textContent="Sound On";
   if(r&&tellServer){try{await api("/room/"+r.id+"/leave",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pid})});}catch(e){}}
   if(offlineRoom&&window.PixelBridge&&PixelBridge.stopHost){try{PixelBridge.stopHost();}catch(e){}}
@@ -372,9 +383,12 @@ function applyRoom(r){
   room=r;renderMembers();
   const nowSong=r.song?JSON.stringify(r.song):"";
   if(nowSong!==prevSong&&r.song)loadSong(r.song);
+  if(r.state&&(r.state.volumeSeq||0)!==lastVolSeq){lastVolSeq=r.state.volumeSeq||0;applyVolume(r.state.volume==null?1:r.state.volume,false);}
   if(r.state&&r.state.seq!==lastSeq){lastSeq=r.state.seq;applyState(r.state);}
 }
 function loadSong(song){
+  applyVolume(room&&room.state&&room.state.volume!=null?room.state.volume:1,false);
+  if(navigator.mediaSession){try{navigator.mediaSession.metadata=new MediaMetadata({title:song.name||"Pixel Player",artist:"Pixel Player"});}catch(e){}}
   $("songTitle").textContent=song.name||"Song";
   $("songBy").textContent=(song.kind==="youtube"?"YouTube":song.kind==="upload"?"My Music":"Link")+(song.by?" · "+song.by:"");
   stopAll();
@@ -401,13 +415,24 @@ function duration(){
   if(isYt()&&ytReady&&ytPlayer&&ytPlayer.getDuration)return ytPlayer.getDuration()||0;
   return audio.duration||0;
 }
+function localPlaying(){
+  if(isYt())return !!(ytReady&&ytPlayer&&ytPlayer.getPlayerState&&ytPlayer.getPlayerState()===1);
+  return !audio.paused&&!audio.ended;
+}
+function notifyNative(playing){
+  if(window.PixelBridge&&PixelBridge.playbackState){try{PixelBridge.playbackState(!!playing,room&&room.song?room.song.name||"Pixel Player":"Pixel Player");}catch(e){}}
+  if(navigator.mediaSession){try{navigator.mediaSession.playbackState=playing?"playing":"paused";}catch(e){}}
+}
 function playAt(position,startAtServer){
+  const expectedNow=position+Math.max(0,(serverNow()-startAtServer)/1000);
+  if(localPlaying()&&Math.abs(curPos()-expectedNow)<1.5){notifyNative(true);return;} // already playing in sync: never restart
   stopAll();
   const delay=Math.max(0,startAtServer-serverNow());
   const begin=()=>{
     const pos=position+Math.max(0,(serverNow()-startAtServer)/1000);
-    if(isYt()){if(ytReady&&ytPlayer){ytPlayer.seekTo(pos,true);ytPlayer.playVideo();}}
+    if(isYt()){if(ytReady&&ytPlayer){try{ytPlayer.unMute();}catch(e){}ytPlayer.seekTo(pos,true);ytPlayer.playVideo();}}
     else{try{audio.currentTime=pos;}catch(e){}audio.play().catch(()=>toast("Tap Sound On first"));}
+    notifyNative(true);
   };
   if(delay>60)startTimer=setTimeout(begin,delay);else begin();
 }
@@ -419,16 +444,52 @@ function applyState(st){
   else{badge.textContent="PAUSED";badge.className="state-badge";}
   if(!room.song)return;
   if(st.playing&&st.startAt)playAt(st.position||0,st.startAt);
-  else{stopAll();
+  else{stopAll();notifyNative(false);
     if(isYt()){if(ytReady&&ytPlayer)ytPlayer.seekTo(st.position||0,true);}
     else try{audio.currentTime=st.position||0;}catch(e){}}
 }
 async function control(action,position){
   if(!room){toast("Join a room first");return;}
   if(!room.song&&action==="play"){toast("Pick a song first");return;}
+  // Optimistic: this phone starts/stops NOW on tap, server schedule syncs everyone else.
+  if(action==="play"&&room.song)playAt(position||0,serverNow());
+  if(action==="pause"){stopAll();notifyNative(false);}
   try{const d=await api("/room/"+room.id+"/control",{method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({action,position:position||0,by:myName})});applyRoom(d.room);}catch(e){toast("Failed: "+e.message);}
 }
+// ---- Volume sync: slider OR phone volume buttons -> every phone ----
+function applyVolume(v,fromMe){
+  v=Math.min(1,Math.max(0,+v||0));
+  audio.volume=v;
+  if(ytReady&&ytPlayer&&ytPlayer.setVolume){try{ytPlayer.setVolume(Math.round(v*100));if(v>0)ytPlayer.unMute();}catch(e){}}
+  const sl=$("volSlider");if(sl&&document.activeElement!==sl)sl.value=Math.round(v*100);
+  $("volPct").textContent=Math.round(v*100)+"%";
+  if(window.PixelBridge&&PixelBridge.setVolume){try{PixelBridge.setVolume(v);}catch(e){}}
+}
+async function sendVolume(v){
+  applyVolume(v,true);
+  if(!room)return;
+  clearTimeout(volTimer);
+  volTimer=setTimeout(async()=>{
+    try{const d=await api("/room/"+room.id+"/control",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({action:"volume",volume:v,by:myName})});
+      if(d.room&&d.room.state)lastVolSeq=d.room.state.volumeSeq||0;
+    }catch(e){}
+  },120);
+}
+$("volSlider").addEventListener("input",e=>sendVolume(e.target.value/100));
+// Android hardware volume keys (app): native sends new level, we broadcast to room
+window.onNativeVolume=function(v){sendVolume(v);};
+// Notification / lock-screen play-pause (app media session)
+window.onNativeControl=function(action){
+  if(!room||!room.song)return;
+  if(action==="play")control("play",room.state?room.state.position||0:0);
+  else if(action==="pause")control("pause");
+};
+if(navigator.mediaSession){try{
+  navigator.mediaSession.setActionHandler("play",()=>window.onNativeControl("play"));
+  navigator.mediaSession.setActionHandler("pause",()=>window.onNativeControl("pause"));
+}catch(e){}}
 $("playBtn").onclick=()=>{
   if(!ready){makeReady();}
   if(room&&room.state&&room.state.playing)control("pause");
@@ -442,10 +503,19 @@ function stepQueue(d){
 }
 function makeReady(){
   ready=true;
-  audio.play().then(()=>{audio.pause();}).catch(()=>{});
-  if(ytReady&&ytPlayer){try{ytPlayer.mute();ytPlayer.playVideo();setTimeout(()=>{ytPlayer.pauseVideo();ytPlayer.unMute();},300);}catch(e){}}
+  // Unlock audio with a silent WebAudio blip inside the tap. NEVER play+pause the real
+  // song here: that old hack paused the song right after Play, so Play looked broken.
+  try{const AC=window.AudioContext||window.webkitAudioContext;
+    if(AC){const ctx=makeReady._ctx||(makeReady._ctx=new AC());if(ctx.resume)ctx.resume();
+      const o=ctx.createOscillator(),g=ctx.createGain();g.gain.value=0;o.connect(g);g.connect(ctx.destination);
+      o.start();o.stop(ctx.currentTime+0.05);}
+  }catch(e){}
+  if(isYt()&&ytReady&&ytPlayer){try{ytPlayer.unMute();}catch(e){}}
   const b=$("readyBtn");b.textContent="Sound On";b.classList.add("done");
-  heartbeat();toast("Ready");
+  heartbeat();
+  // If room already playing, start now (late joiner / Sound On after Play)
+  if(room&&room.song&&room.state&&room.state.playing&&room.state.startAt)playAt(room.state.position||0,room.state.startAt);
+  toast("Ready");
 }
 $("readyBtn").onclick=makeReady;
 // YouTube search
@@ -485,7 +555,7 @@ async function pickYt(v,i){
     body:JSON.stringify({kind:"youtube",ytId:v.id,name:v.title,thumb:v.thumb,by:myName})});
     applyRoom(d.room);
     $("nowCard").scrollIntoView({behavior:"smooth",block:"start"});
-    setTimeout(()=>control("play",0),900);
+    setTimeout(()=>control("play",0),500);
   }catch(e){toast("Failed: "+e.message);}
 }
 $("searchBtn").onclick=()=>searchYt();
@@ -501,7 +571,7 @@ window.onNativeSongs=function(json){
   if(!localSongs.length)toast("No songs found");
 };
 window.onNativeUploaded=function(ok,msg){
-  if(ok){toast("Song ready — press Play");poll();$("nowCard").scrollIntoView({behavior:"smooth"});}
+  if(ok){toast("Playing for everyone");poll().then(()=>setTimeout(()=>control("play",0),600));$("nowCard").scrollIntoView({behavior:"smooth"});}
   else toast("Upload failed "+(msg||""));
 };
 function renderLocal(){
@@ -524,7 +594,7 @@ async function uploadFile(file){
   toast("Sending song…");
   try{const d=await api("/room/"+room.id+"/upload?name="+encodeURIComponent(file.name.replace(/\.[^.]+$/,""))+"&by="+encodeURIComponent(myName),
     {method:"POST",headers:{"Content-Type":file.type||"audio/mpeg"},body:file});
-    applyRoom(d.room);$("nowCard").scrollIntoView({behavior:"smooth"});toast("Song ready — press Play");
+    applyRoom(d.room);$("nowCard").scrollIntoView({behavior:"smooth"});toast("Playing for everyone");setTimeout(()=>control("play",0),600);
   }catch(e){toast("Upload failed: "+e.message);}
 }
 $("fileInput").addEventListener("change",e=>{
@@ -561,6 +631,11 @@ setInterval(()=>{
   $("progBar").style.width=(dur>0?Math.min(100,pos/dur*100):0)+"%";
   if(room&&room.state&&room.state.playing&&room.state.startAt&&ready){
     const expected=(room.state.position||0)+Math.max(0,(serverNow()-room.state.startAt)/1000);
+    // Self-heal: room says PLAYING but this phone is silent (cue not loaded, autoplay
+    // blocked, screen-off hiccup) -> start again at the right position.
+    if(!localPlaying()&&serverNow()>=room.state.startAt&&Date.now()-lastHeal>2500){
+      lastHeal=Date.now();playAt(room.state.position||0,room.state.startAt);
+    }
     const drift=pos-expected;
     if(Math.abs(drift)>(isYt()?1.2:0.4)&&expected>0){
       if(isYt()){if(ytReady&&ytPlayer)ytPlayer.seekTo(expected,true);}
@@ -592,7 +667,14 @@ setInterval(()=>{
 window.onYouTubeIframeAPIReady=function(){
   ytPlayer=new YT.Player("ytHolder",{width:"100%",height:"100%",
     playerVars:{playsinline:1,rel:0,modestbranding:1},
-    events:{onReady:()=>{ytReady=true;if(pendingYt){ytPlayer.cueVideoById(pendingYt);pendingYt=null;}}}});
+    events:{onReady:()=>{ytReady=true;applyVolume(room&&room.state&&room.state.volume!=null?room.state.volume:1,false);
+        if(pendingYt){ytPlayer.cueVideoById(pendingYt);pendingYt=null;}
+        else if(room&&room.song&&room.song.kind==="youtube"&&room.song.ytId)ytPlayer.cueVideoById(room.song.ytId);},
+      onStateChange:e=>{
+        if(e.data===5&&room&&room.state&&room.state.playing&&room.state.startAt&&ready)
+          playAt(room.state.position||0,room.state.startAt); // video cued after Play was pressed
+        if(e.data===1)notifyNative(true);
+      }}});
 };
 
 document.getElementById("offSlot").appendChild(document.getElementById("offlineCard"));
