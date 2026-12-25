@@ -18,9 +18,9 @@ jobs:
           ./gradlew assembleDebug assembleRelease --stacktrace --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: PixelPlayer-v6-debug
+          name: PixelPlayer-v7-debug
           path: app/build/outputs/apk/debug/*.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: PixelPlayer-v6-release
+          name: PixelPlayer-v7-release
           path: app/build/outputs/apk/release/*.apk
