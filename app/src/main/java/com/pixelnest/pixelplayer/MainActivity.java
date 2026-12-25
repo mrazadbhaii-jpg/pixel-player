@@ -44,11 +44,13 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(true);
-        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        s.setCacheMode(WebSettings.LOAD_NO_CACHE); // AUTO-UPDATE: app always loads live website, no reinstall for UI/feature updates
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW); // offline host is http on hotspot LAN
         web.setWebViewClient(new WebViewClient() {
+            private boolean fellBack = false;
             @Override public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
-                if (req.isForMainFrame()) v.loadUrl("file:///android_asset/index.html");
+                // Offline fallback (bundled copy) only if live site unreachable; page itself jumps back online when net returns.
+                if (req.isForMainFrame() && !fellBack) { fellBack = true; v.loadUrl("file:///android_asset/index.html"); }
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
@@ -62,7 +64,9 @@ public class MainActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new Bridge(), "PixelBridge");
-        String url = "https://pixelplayer.pages.dev/?v=6";
+        web.clearCache(true);
+        // timestamp = never a cached old UI; website update = app update automatically
+        String url = "https://pixelplayer.pages.dev/?app=7&t=" + System.currentTimeMillis();
         Intent intent = getIntent();
         if (intent != null && intent.getData() != null) url = intent.getData().toString();
         web.loadUrl(url);
