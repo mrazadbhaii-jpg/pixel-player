@@ -42,6 +42,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(true);
+        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
         web.setWebViewClient(new WebViewClient());
         web.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams params) {
@@ -54,7 +55,7 @@ public class MainActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new Bridge(), "PixelBridge");
-        String url = "https://pixelplayer.pages.dev/";
+        String url = "https://pixelplayer.pages.dev/?v=2";
         Intent intent = getIntent();
         if (intent != null && intent.getData() != null) url = intent.getData().toString();
         web.loadUrl(url);
