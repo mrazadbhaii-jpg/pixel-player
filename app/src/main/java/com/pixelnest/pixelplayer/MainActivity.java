@@ -61,7 +61,7 @@ public class MainActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new Bridge(), "PixelBridge");
-        String url = "https://pixelplayer.pages.dev/?v=4";
+        String url = "https://pixelplayer.pages.dev/?v=5";
         Intent intent = getIntent();
         if (intent != null && intent.getData() != null) url = intent.getData().toString();
         web.loadUrl(url);

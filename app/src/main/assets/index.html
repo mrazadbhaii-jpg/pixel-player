@@ -6,7 +6,7 @@
 <title>Pixel Player — Music Together</title>
 <meta name="description" content="Pixel Player. One song, every phone, in sync. Online rooms and offline nearby host mode.">
 <meta name="keywords" content="Pixel Player, sync music, একসাথে গান, multiple phones same song, music room, invite code, YouTube sync, party speaker">
-<meta name="author" content="PixelNest">
+<meta name="author" content="Ain Uddin Al Azad">
 <meta name="robots" content="index,follow">
 <link rel="canonical" href="https://pixelplayer.pages.dev/">
 <meta property="og:type" content="website">
@@ -18,7 +18,9 @@
 <meta name="twitter:title" content="Pixel Player — Sync Music Room">
 <meta name="twitter:description" content="৩–৫টা ফোনে একই গান একসাথে, invite code room, YouTube search + নিজের গান।">
 <meta name="theme-color" content="#0b0d10">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="logo.png" type="image/png">
+<link rel="apple-touch-icon" href="logo.png">
+<meta property="og:image" content="https://pixelplayer.pages.dev/logo.png">
 <link rel="manifest" href="manifest.json">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"Pixel Player","url":"https://pixelplayer.pages.dev/","applicationCategory":"MultimediaApplication","operatingSystem":"Android, Web","offers":{"@type":"Offer","price":"0","priceCurrency":"BDT"},"description":"Invite-code music rooms that play the same song in sync on multiple phones, with YouTube search and local songs."}
@@ -36,9 +38,9 @@ header{display:flex;align-items:center;gap:10px;padding:22px 0 14px}
 header .tag{margin-left:auto;color:var(--mut);font-size:11px;letter-spacing:2px;text-transform:uppercase}
 .view{display:none}.view.on{display:block}
 .hero{position:relative;border:1px solid var(--line);border-radius:32px;overflow:hidden;background:rgba(10,10,10,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
-#heroWave{width:100%;height:300px;display:block}
+#heroWave{width:100%;height:190px;display:block}
 .hero-txt{position:absolute;left:22px;bottom:18px}
-.hero-txt .big{font-family:"DotGothic16",monospace;font-size:34px;line-height:1.15;letter-spacing:1px}
+.hero-txt .big{font-family:"DotGothic16",monospace;font-size:28px;line-height:1.15;letter-spacing:1px}
 .hero-txt .big b{color:var(--red);font-weight:400}
 .hero-txt .sub{color:var(--mut);font-size:11px;letter-spacing:3px;text-transform:uppercase;margin-top:6px}
 .modes{display:flex;gap:8px;margin-top:16px;padding:6px;border:1px solid var(--line);border-radius:999px;background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
@@ -102,17 +104,44 @@ input.code{text-transform:uppercase;letter-spacing:3px;font-weight:700}
 .local-row .t{font-size:14px;font-weight:600}.local-row .a{color:var(--mut);font-size:12px;margin-top:2px}
 .toast{position:fixed;left:50%;transform:translateX(-50%) translateY(16px);bottom:24px;background:#f5f5f5;color:#000;padding:12px 20px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:9;max-width:92%;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.dev{margin-top:28px;text-align:center;padding:26px 18px;border:1px solid var(--line);border-radius:28px;background:var(--glass);backdrop-filter:blur(20px)}
+.dev .lbl2{font-size:10px;letter-spacing:4px;color:var(--mut);text-transform:uppercase}
+.dev .name{font-family:"DotGothic16",monospace;font-size:26px;margin-top:10px;letter-spacing:1px}
+.dev .name b{color:var(--red);font-weight:400}
+.dev .role{color:var(--mut);font-size:12px;letter-spacing:2px;text-transform:uppercase;margin-top:8px}
+.appbtn{display:block;text-align:center;text-decoration:none;margin-top:16px}
+details.off{margin-top:16px}details.off summary{cursor:pointer;color:var(--mut);font-size:14px;font-weight:600;text-align:center;padding:10px;list-style:none}
+
+/* v5 liquid glass + motion */
+.brand-logo{width:42px;height:42px;border-radius:12px;object-fit:cover;display:block;box-shadow:0 8px 24px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.35);animation:floaty 5s ease-in-out infinite}
+.hero-logo{position:absolute;right:20px;top:20px;width:92px;height:92px;border-radius:24px;object-fit:cover;box-shadow:0 18px 44px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.16),inset 0 1px 0 rgba(255,255,255,.4);animation:floaty 5.5s ease-in-out infinite}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-7px) rotate(-1deg)}}
+.hero,.card,.dev{position:relative;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(255,255,255,.05),0 18px 44px rgba(0,0,0,.42)}
+.card::before,.hero::after,.dev::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.10) 45%,rgba(255,255,255,.02) 55%,transparent 70%);background-size:220% 100%;animation:sheen 6s ease-in-out infinite}
+@keyframes sheen{0%{background-position:120% 0}55%,100%{background-position:-120% 0}}
+.btn{position:relative;overflow:hidden;transition:transform .18s ease,background .18s ease}
+.btn:hover{transform:translateY(-1px)}.btn:active{transform:scale(.98)}
+.btn::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.22) 50%,transparent 65%);transform:translateX(-120%);animation:btnshine 4.5s ease-in-out infinite;pointer-events:none}
+@keyframes btnshine{0%,60%{transform:translateX(-120%)}90%,100%{transform:translateX(120%)}}
+.view.on{animation:viewin .38s ease both}
+@keyframes viewin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.play-main{box-shadow:0 12px 32px rgba(255,255,255,.14),inset 0 1px 0 #fff;transition:transform .18s ease}
+.play-main:active{transform:scale(.94)}
+input[type=text]{transition:border-color .18s ease,box-shadow .18s ease}
+input[type=text]:focus{box-shadow:0 0 0 4px rgba(255,255,255,.08)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><span class="dotlogo">PIXEL<b>.</b></span><span class="ver">v4</span><span class="tag">Music Together</span></header>
+  <header><img class="brand-logo" src="logo.png" alt="Pixel Player"><span class="dotlogo">PIXEL<b>.</b></span><span class="ver">v5</span><span class="tag">Music Together</span></header>
 
   <section class="view on" id="view-splash">
     <div class="hero"><canvas id="heroWave" width="760" height="560"></canvas>
-      <div class="hero-txt"><div class="big">Good<br>Music Today<b>.</b></div><div class="sub">Sound in a cleaner way</div></div>
+      <img class="hero-logo" src="logo.png" alt="Pixel Player logo"><div class="hero-txt"><div class="big">Good<br>Music Today<b>.</b></div><div class="sub">Sound in a cleaner way</div></div>
     </div>
-    <div class="modes"><button id="modeOnline" class="on">Online</button><button id="modeOffline">Offline Nearby</button></div>
+    <div class="modes" style="display:none"><button id="modeOnline" class="on">Online</button><button id="modeOffline">Offline Nearby</button></div>
     <div class="card" id="onlineCard">
       <label for="myName">Your name</label>
       <input type="text" id="myName" placeholder="Name" autocomplete="off">
@@ -135,6 +164,9 @@ input.code{text-transform:uppercase;letter-spacing:3px;font-weight:700}
       <div class="row"><input type="text" class="code" id="offlineCode" maxlength="8" placeholder="K7QX2M9P" autocomplete="off"><button class="btn" id="joinOfflineBtn">Join</button></div>
       <div class="msg" id="offlineMsg"></div>
     </div>
+    <details class="off"><summary>Offline Nearby ▾</summary><div id="offSlot"></div></details>
+    <a class="btn wide appbtn" href="PixelPlayer-v5-release.apk">Get the App</a>
+    <div class="dev"><div class="lbl2">Developer</div><div class="name">Ain Uddin Al Azad<b>.</b></div><div class="role">Founder &amp; CEO · PixelNest</div></div>
   </section>
 
   <!-- ROOM -->
@@ -204,6 +236,7 @@ input.code{text-transform:uppercase;letter-spacing:3px;font-weight:700}
       <input type="file" id="fileInput" accept="audio/*" multiple hidden>
     </div>
 
+    <div class="dev"><div class="lbl2">Developer</div><div class="name">Ain Uddin Al Azad<b>.</b></div><div class="role">Founder &amp; CEO · PixelNest</div></div>
   </section>
 
   <div class="toast" id="toast"></div>
@@ -488,6 +521,8 @@ window.onYouTubeIframeAPIReady=function(){
     events:{onReady:()=>{ytReady=true;if(pendingYt){ytPlayer.cueVideoById(pendingYt);pendingYt=null;}}}});
 };
 
+document.getElementById("offSlot").appendChild(document.getElementById("offlineCard"));
+document.querySelector("details.off").addEventListener("toggle",e=>{ if(e.target.open){setMode(true);} else {API="https://pixel-player-api.azadxworks.workers.dev";setMode(false);} });
 // Mode: Online / Offline Nearby (host phone hotspot, app hosts local server)
 let offline=false;
 function setMode(off){
@@ -519,7 +554,7 @@ $("joinOfflineBtn").onclick=()=>{
 };
 // If this page was served by a host phone, go straight to offline join
 if(/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)){
-  API=location.origin;setMode(true);$("hostIp").value=location.hostname;
+  API=location.origin;document.querySelector("details.off").open=true;setMode(true);$("hostIp").value=location.hostname;
 }
 // Polling loops
 setInterval(poll,900);
